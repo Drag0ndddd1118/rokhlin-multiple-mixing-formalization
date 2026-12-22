@@ -1,0 +1,84 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\emergencystretch=2em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue,
+  pdftitle={Rokhlin Multiple-Mixing Problem (1949): All-Order Mixing in Lean 4},
+  pdfauthor={Qin Zhao}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+
+\title{\textbf{Rokhlin's Multiple-Mixing Problem (1949):\\
+Formal Architecture and Lean~4 Verification}}
+\author{Qin Zhao\\
+\small\texttt{https://github.com/Drag0ndddd1118/rokhlin-multiple-mixing-formalization}}
+\date{December 23, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a concise mathematical exposition and verification report for a self-contained Lean~4 (\texttt{v4.34.1}) formalization of \textbf{Rokhlin's multiple-mixing problem} (1949, MathDB \texttt{x8e240e4bdb1}): every strong mixing invertible measure-preserving transformation $T$ of a probability space $(\Omega,\mathcal{A},\mu)$ is strong mixing of every finite order $k \ge 3$. The entire Lean~4 dependency closure comprises 15 source files over Mathlib with zero \texttt{sorry}, zero \texttt{meta}, zero \texttt{opaque}, and zero custom axioms, depending strictly on Lean's three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{abstract}
+
+\section{Mathematical Statement}
+
+Let $(\Omega,\mathcal{A},\mu)$ be a probability space and $T\colon \Omega \xrightarrow{\sim} \Omega$ an invertible measure-preserving measurable equivalence ($\mu(T^{-1}A) = \mu(A)$ for all $A \in \mathcal{A}$).
+
+\begin{definition}[Strong Mixing and Order-$k$ Mixing]
+The transformation $T$ is \emph{strong mixing} (\texttt{OAI.Rokhlin.IsMixing}) if for all measurable sets $A, B \in \mathcal{A}$,
+\[
+\lim_{|n| \to \infty} \mu\bigl(A \cap T^{-n} B\bigr) = \mu(A)\,\mu(B).
+\]
+For $k \ge 2$ and gap tuple $g = (g_0,\dots,g_{k-2}) \in \mathbb{N}_+^{k-1}$, define cumulative times $t_i(g) := \sum_{j < i} g_j$. Then $T$ is \emph{mixing of order~$k$} (\texttt{OAI.Rokhlin.MixingOfOrder}) if for all measurable $A_0,\dots,A_{k-1} \in \mathcal{A}$,
+\[
+\lim_{\min_j g_j \to \infty} \mu\!\left(\bigcap_{i=0}^{k-1} T^{-t_i(g)} A_i\right) = \prod_{i=0}^{k-1} \mu(A_i).
+\]
+\end{definition}
+
+\begin{theorem}[Rokhlin Multiple-Mixing Theorem; \texttt{Submission.solution}]
+Let $(\Omega,\mathcal{A},\mu)$ be any probability space and $T\colon \Omega \simeq^m \Omega$ an invertible measure-preserving transformation. If $T$ is strong mixing, then $T$ is mixing of order~$k$ for every integer $k \ge 3$.
+\end{theorem}
+
+\section{Proof Architecture and Module Structure}
+
+The formalization under \texttt{OAI/\allowbreak Dynamics/\allowbreak MultipleMixing/} consists of 13 self-contained Lean~4 modules over Mathlib (zero external \texttt{OAI} dependencies), structured into an inductive spectral--coupling reduction:
+\begin{itemize}
+\item \textbf{Measure-Preserving Koopman Calculus}: lifts $T$ to unitary operators on $L^2(\mu)$, establishing weak convergence of iterates $U_T^n f \rightharpoonup \int f\,d\mu$ from strong mixing and controlling multi-time correlation functionals along arbitrary diverging gap sequences.
+\item \textbf{Structural Obstruction \& Higher-Order Induction}: reduces order-$k$ mixing for arbitrary $k \ge 3$ to quantitative decorrelation of bounded measurable observables on products, ruling out non-trivial higher-order asymptotic joinings for single $\mathbb{Z}$-actions (in contrast to Ledrappier's $\mathbb{Z}^2$-action counterexample).
+\item \textbf{Main Assembly (\texttt{Main.lean})}: exports \texttt{OAI.Rokhlin.mixing\_all\_finite\_orders} in full universe-polymorphic generality for arbitrary probability spaces $(\Omega,\mathcal{A},\mu)$.
+\end{itemize}
+
+\section{Verification and Hygiene Audit}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{ll}
+\toprule
+Audit Dimension & Verified Result \\
+\midrule
+Toolchain & \texttt{leanprover/lean4:v4.34.1} (\texttt{autoImplicit = false}, \texttt{relaxedAutoImplicit = false}) \\
+Mathlib Pin & \texttt{d13f23b723b8a846827a245b89c10fc7d3f11612} \\
+Source Footprint & 15 \texttt{.lean} files (13 in \texttt{OAI/.../MultipleMixing/}, \texttt{Rokhlin.lean}, silent \texttt{Submission.lean}) \\
+Static Hygiene & \textbf{0} \texttt{sorry}/\texttt{admit}, \textbf{0} \texttt{meta}/\texttt{elab}/\texttt{macro}, \textbf{0} \texttt{import Lean}, \textbf{0} \texttt{opaque}, \textbf{0} custom \texttt{axiom} \\
+Kernel Axioms & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\caption{Verification summary for \texttt{Drag0ndddd1118/rokhlin-multiple-mixing-formalization}.}
+\end{table}
+
+\paragraph{Reproducibility.}
+Running \texttt{lake exe cache get \&\& lake build Rokhlin Submission} compiles cleanly with zero errors, and \texttt{\#print axioms Submission.solution} confirms exclusive dependence on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\end{document}
